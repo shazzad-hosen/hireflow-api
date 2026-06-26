@@ -2,6 +2,9 @@ import express from "express";
 import validate from "../middlewares/validate.middleware.js";
 import { registerSchema, loginSchema } from "../validations/auth.validation.js";
 import asyncHandler from "../utils/asyncHandler.js";
+import verifyRefreshToken from "../middlewares/verifyRefreshToken.middleware.js";
+import protect from "../middlewares/protect.middleware.js";
+
 import {
   registerUserController,
   loginUserController,
@@ -10,9 +13,6 @@ import {
   getSessionsController,
   revokeSessionController,
 } from "../controllers/auth.controller.js";
-
-import verifyRefreshToken from "../middlewares/verifyRefreshToken.middleware.js";
-import protect from "../middlewares/protect.middleware.js";
 
 import {
   registerLimiter,

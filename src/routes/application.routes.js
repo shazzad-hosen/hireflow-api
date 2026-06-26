@@ -2,6 +2,13 @@ import express from "express";
 import protect from "../middlewares/protect.middleware.js";
 import validate from "../middlewares/validate.middleware.js";
 import asyncHandler from "../utils/asyncHandler.js";
+import { apiLimiter } from "../middlewares/rateLimiter.js";
+
+import {
+  createApplicationSchema,
+  updateApplicationSchema,
+} from "../validations/application.validation.js";
+
 import {
   createApplicationController,
   getApplicationsController,
@@ -11,13 +18,6 @@ import {
   getApplicationAnalyticsController,
   getApplicationHistoryController,
 } from "../controllers/application.controller.js";
-
-import {
-  createApplicationSchema,
-  updateApplicationSchema,
-} from "../validations/application.validation.js";
-
-import { apiLimiter } from "../middlewares/rateLimiter.js";
 
 const router = express.Router();
 
