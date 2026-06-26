@@ -38,6 +38,7 @@ const applicationSchema = new mongoose.Schema(
         type: Number,
         min: 0,
       },
+
       max: {
         type: Number,
         min: 0,
@@ -49,6 +50,7 @@ const applicationSchema = new mongoose.Schema(
           message: "Max salary must be greater than or equal to min salary",
         },
       },
+      
       currency: {
         type: String,
         uppercase: true,
@@ -75,11 +77,14 @@ const applicationSchema = new mongoose.Schema(
           type: String,
           trim: true,
         },
+
         scheduledAt: Date,
+
         type: {
           type: String,
           enum: ["HR", "TECHNICAL", "MANAGERIAL", "OTHER"],
         },
+
         notes: {
           type: String,
           trim: true,
@@ -97,11 +102,13 @@ const applicationSchema = new mongoose.Schema(
         type: Number,
         min: 0,
       },
+
       currency: {
         type: String,
         uppercase: true,
         default: "USD",
       },
+
       joiningDate: Date,
       notes: {
         type: String,
