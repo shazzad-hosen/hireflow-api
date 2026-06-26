@@ -1,3 +1,6 @@
+import { ENV } from "../config/env.js";
+import parseExpiryToMs from "../utils/parseExpiry.js";
+
 import {
   registerUser,
   loginUser,
@@ -5,8 +8,6 @@ import {
   logoutUser,
   getUserSessions,
 } from "../services/auth.service.js";
-import { ENV } from "../config/env.js";
-import parseExpiryToMs from "../utils/parseExpiry.js";
 
 export const registerUserController = async (req, res) => {
   const result = await registerUser(req.body);
