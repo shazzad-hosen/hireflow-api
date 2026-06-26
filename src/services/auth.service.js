@@ -1,13 +1,14 @@
 import { User } from "../models/user.model.js";
 import ApiError from "../utils/ApiError.js";
-import {
-  generateAccessToken,
-  generateRefreshToken,
-} from "../utils/generateTokens.js";
 import { RefreshToken } from "../models/refreshToken.model.js";
 import crypto from "crypto";
 import parseExpiryToMs from "../utils/parseExpiry.js";
 import { ENV } from "../config/env.js";
+
+import {
+  generateAccessToken,
+  generateRefreshToken,
+} from "../utils/generateTokens.js";
 
 export const registerUser = async (data) => {
   const { name, email, password } = data;
@@ -171,5 +172,7 @@ export const revokeUserSession = async (userId, sessionId) => {
     throw new ApiError(404, "Session not found");
   }
 
-  return { message: "Session revoked successfully" };
+  return {
+    message: "Session revoked successfully",
+  };
 };
