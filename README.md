@@ -271,7 +271,7 @@ Production configuration includes:
 
 ## 👨‍💻 Author
 
-### Shazzad Hosen Zisan
+### Shazzad Hosen
  Backend Developer
 
 Focused on secure and scalable API architecture.
