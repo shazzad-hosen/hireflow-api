@@ -7,6 +7,7 @@ import {
   refreshUserToken,
   logoutUser,
   getUserSessions,
+  revokeUserSession,
 } from "../services/auth.service.js";
 
 export const registerUserController = async (req, res) => {
