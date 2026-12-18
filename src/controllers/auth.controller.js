@@ -12,7 +12,10 @@ import {
 } from "../services/auth.service.js";
 
 export const registerUserController = async (req, res) => {
-  const result = await registerUser(req.body);
+  const result = await registerUser(req.body, {
+    userAgent: req.headers["user-agent"],
+    ip: req.ip,
+  });
 
   res.cookie("refreshToken", result.refreshToken, refreshCookieOptions);
 
@@ -61,7 +64,7 @@ export const refreshUserTokenController = async (req, res) => {
 export const logoutUserController = async (req, res) => {
   const refreshTokenCookie = req.cookies?.refreshToken;
 
-  let result = await logoutUser(req.user._id, refreshTokenCookie);
+  const result = await logoutUser(req.userId, refreshTokenCookie);
 
   res.clearCookie("refreshToken", refreshCookieClearOptions);
 

@@ -55,7 +55,7 @@ MongoDB (Atlas)
 
 - HTTP-only Secure Cookies
 
-- Token reuse detection
+- One-time refresh tokens (replayed tokens are rejected)
 
 ### ✔ Security Enhancements
 
@@ -88,7 +88,7 @@ MongoDB (Atlas)
 
 - Create, Read, Update, Delete Applications
 
-- Status-based Workflow (e.g., Applied, Interview, Offer, Rejected)
+- Status-based Workflow (Applied, Interview, Offer, Accepted, Rejected, Withdrawn)
 
 - Filtering & Search applications
 
@@ -177,8 +177,14 @@ ACCESS_TOKEN_EXPIRY=15m
 REFRESH_TOKEN_SECRET=your_refresh_secret
 REFRESH_TOKEN_EXPIRY=7d
 
-CLIENT_URL=https://your-frontend-domain.com
+CLIENT_URL=http://localhost:5173
 ```
+
+- All variables above except `CLIENT_URL` are required at startup; the server exits with a clear message if one is missing or invalid.
+- Expiry values use a number plus `s`, `m`, `h`, or `d` (e.g. `15m`, `1h`, `7d`).
+- `CLIENT_URL` is the exact frontend origin allowed by CORS. Multiple origins can be comma-separated. It is required when `NODE_ENV=production`.
+- In production (`NODE_ENV=production`) refresh cookies are set with `SameSite=None; Secure` for cross-site deployments, and the app trusts one reverse-proxy hop (`trust proxy = 1`). The frontend must send requests with credentials (`credentials: "include"` / `withCredentials: true`).
+- In development, cookies use `SameSite=Lax` without `Secure`, so local `http://localhost` works.
 
 ### 📦 Installation
 ```bash
@@ -203,7 +209,7 @@ npm start
 | **POST** | `/api/auth/register` | Register user |
 | **POST** | `/api/auth/login` | Login |
 | **POST** | `/api/auth/refresh` | Refresh access token |
-| **POST** | `/api/auth/logout` | Logout |
+| **POST** | `/api/auth/logout` | Logout (revokes the session from the refresh cookie) |
 | **GET** | `/api/auth/sessions` | List active sessions |
 | **DELETE** | `/api/auth/sessions/:id` | Revoke session |
 
@@ -215,6 +221,7 @@ npm start
 | **GET** | `/api/applications/:id` | Get single applications |
 | **PATCH** | `/api/applications/:id` | Update application |
 | **DELETE** | `/api/applications/:id` | Delete application |
+| **GET** | `/api/applications/:id/history` | Status change history |
 | **GET** | `/api/applications/analytics` | Application analytics |
 
 ### 🌐 Live API (Test)
@@ -249,13 +256,25 @@ This API is deployed-ready for:
 
 Production configuration includes:
 
-- Secure cookies
+- Secure cookies (`HttpOnly; Secure; SameSite=None`) and exact-origin CORS with credentials
 
-- Environment-based secrets
+- Trusted reverse proxy (`trust proxy = 1`) for correct client IPs and rate limiting
+
+- Environment-based secrets, validated at startup (missing/invalid values fail fast)
+
+- Rate limiting on auth, sessions, and application routes
 
 - MongoDB Atlas integration
 
-- Proper CORS handling
+### Application statuses
+
+`APPLIED → INTERVIEW → OFFER → ACCEPTED` with `REJECTED` from `APPLIED`/`INTERVIEW` and `WITHDRAWN` from `APPLIED`/`INTERVIEW`/`OFFER`.
+
+- New applications are always created as `APPLIED`.
+- `REJECTED` and `WITHDRAWN` free the user's unique company + job title slot; soft-deleted applications do too.
+- `OFFER` and `ACCEPTED` require `offerDetails` with a salary (0 is allowed).
+- Rejecting an application requires `rejectionReason`.
+- Analytics computes `acceptanceRate` as `ACCEPTED / (OFFER + ACCEPTED)`, and `active` excludes `REJECTED` and `WITHDRAWN`.
 
 ## 📈 What This Project Demonstrates
 

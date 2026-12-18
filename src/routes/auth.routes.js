@@ -44,7 +44,12 @@ router.post(
   asyncHandler(refreshUserTokenController),
 );
 
-router.post("/logout", protect, apiLimiter, asyncHandler(logoutUserController));
+router.post(
+  "/logout",
+  apiLimiter,
+  verifyRefreshToken,
+  asyncHandler(logoutUserController),
+);
 
 router.get(
   "/sessions",
