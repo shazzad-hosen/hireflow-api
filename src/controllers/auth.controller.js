@@ -1,6 +1,7 @@
-import { ENV } from "../config/env.js";
-import parseExpiryToMs from "../utils/parseExpiry.js";
-
+import {
+  refreshCookieClearOptions,
+  refreshCookieOptions,
+} from "../utils/cookieOptions.js";
 import {
   registerUser,
   loginUser,
@@ -13,12 +14,7 @@ import {
 export const registerUserController = async (req, res) => {
   const result = await registerUser(req.body);
 
-  res.cookie("refreshToken", result.refreshToken, {
-    httpOnly: true,
-    secure: ENV.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: parseExpiryToMs(ENV.REFRESH_TOKEN_EXPIRY),
-  });
+  res.cookie("refreshToken", result.refreshToken, refreshCookieOptions);
 
   res.status(201).json({
     success: true,
@@ -36,12 +32,7 @@ export const loginUserController = async (req, res) => {
     ip: req.ip,
   });
 
-  res.cookie("refreshToken", result.refreshToken, {
-    httpOnly: true,
-    secure: ENV.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: parseExpiryToMs(ENV.REFRESH_TOKEN_EXPIRY),
-  });
+  res.cookie("refreshToken", result.refreshToken, refreshCookieOptions);
 
   res.status(200).json({
     success: true,
@@ -59,12 +50,7 @@ export const refreshUserTokenController = async (req, res) => {
     ip: req.ip,
   });
 
-  res.cookie("refreshToken", tokens.refreshToken, {
-    httpOnly: true,
-    secure: ENV.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: parseExpiryToMs(ENV.REFRESH_TOKEN_EXPIRY),
-  });
+  res.cookie("refreshToken", tokens.refreshToken, refreshCookieOptions);
 
   res.status(200).json({
     success: true,
@@ -77,11 +63,7 @@ export const logoutUserController = async (req, res) => {
 
   let result = await logoutUser(req.user._id, refreshTokenCookie);
 
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: ENV.NODE_ENV === "production",
-    sameSite: "strict",
-  });
+  res.clearCookie("refreshToken", refreshCookieClearOptions);
 
   res.status(200).json({
     success: true,

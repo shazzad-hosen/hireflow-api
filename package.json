@@ -2,7 +2,7 @@
   "name": "hireflow-api",
   "version": "1.0.0",
   "description": "Production-ready Job Application Tracker API",
-  "main": "src/app.js",
+  "main": "server.js",
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js"

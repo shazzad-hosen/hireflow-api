@@ -18,6 +18,7 @@ import {
   registerLimiter,
   loginLimiter,
   refreshLimiter,
+  apiLimiter,
 } from "../middlewares/rateLimiter.js";
 
 const router = express.Router();
@@ -43,10 +44,20 @@ router.post(
   asyncHandler(refreshUserTokenController),
 );
 
-router.post("/logout", protect, asyncHandler(logoutUserController));
+router.post("/logout", protect, apiLimiter, asyncHandler(logoutUserController));
 
-router.get("/sessions", protect, getSessionsController);
+router.get(
+  "/sessions",
+  protect,
+  apiLimiter,
+  asyncHandler(getSessionsController),
+);
 
-router.delete("/sessions/:id", protect, revokeSessionController);
+router.delete(
+  "/sessions/:id",
+  protect,
+  apiLimiter,
+  asyncHandler(revokeSessionController),
+);
 
 export default router;

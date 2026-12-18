@@ -5,17 +5,29 @@ import errorHandler from "./middlewares/error.middleware.js";
 import cookieParser from "cookie-parser";
 import applicationRoutes from "./routes/application.routes.js";
 import helmet from "helmet";
-import { ENV } from "./config/env.js";
+import { ALLOWED_ORIGINS, IS_PRODUCTION } from "./config/env.js";
 import cors from "cors";
 
 const app = express();
 
+if (IS_PRODUCTION) {
+  app.set("trust proxy", 1);
+}
+
 app.use(cookieParser());
 app.use(helmet());
 
+const normalizeOrigin = (origin) => origin.replace(/\/+$/, "");
+
 app.use(
   cors({
-    origin: ENV.CLIENT_URL,
+    origin: (origin, callback) => {
+      if (!origin || ALLOWED_ORIGINS.includes(normalizeOrigin(origin))) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
     credentials: true,
   }),
 );
