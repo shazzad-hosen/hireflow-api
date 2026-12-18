@@ -60,7 +60,14 @@ const applicationSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["APPLIED", "INTERVIEW", "OFFER", "REJECTED", "WITHDRAWN"],
+      enum: [
+        "APPLIED",
+        "INTERVIEW",
+        "OFFER",
+        "ACCEPTED",
+        "REJECTED",
+        "WITHDRAWN",
+      ],
       default: "APPLIED",
       index: true,
     },
@@ -137,27 +144,32 @@ const applicationSchema = new mongoose.Schema(
 );
 
 applicationSchema.pre("save", function () {
-  if (this.status === "REJECTED") {
-    this.isActive = false;
-  }
+  const isOfferStage = this.status === "OFFER" || this.status === "ACCEPTED";
 
-  if (this.status !== "REJECTED") {
-    this.isActive = true;
-  }
+  const hasOfferDetails =
+    this.offerDetails &&
+    (this.offerDetails.salary != null ||
+      this.offerDetails.joiningDate != null ||
+      Boolean(this.offerDetails.notes));
 
-  if (this.status !== "OFFER") {
-    this.offerDetails = undefined;
-  }
+  this.isActive = this.status !== "REJECTED" && this.status !== "WITHDRAWN";
 
-  if (this.status === "REJECTED" && this.offerDetails) {
+  if (this.status === "REJECTED" && hasOfferDetails) {
     throw new Error("Rejected application can not contain offer details");
   }
 
-  if (
-    this.status === "OFFER" &&
-    (!this.offerDetails || !this.offerDetails.salary)
-  ) {
-    throw new Error("Offer details required when status is OFFER");
+  if (isOfferStage) {
+    if (this.offerDetails?.salary == null) {
+      throw new Error(
+        "Offer details required when status is OFFER or ACCEPTED",
+      );
+    }
+  } else {
+    this.offerDetails = undefined;
+  }
+
+  if (this.status !== "REJECTED") {
+    this.rejectionReason = undefined;
   }
 
   if (this.salaryRange?.max < this.salaryRange?.min) {
