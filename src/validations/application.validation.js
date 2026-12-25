@@ -31,7 +31,9 @@ export const createApplicationSchema = Joi.object({
 
   location: Joi.string().trim().max(100).optional(),
 
-  jobLink: Joi.string().uri().optional(),
+  jobLink: Joi.string()
+    .uri({ scheme: ["http", "https"] })
+    .optional(),
 
   salaryRange: salaryRangeSchema.optional(),
 

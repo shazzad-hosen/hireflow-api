@@ -103,6 +103,19 @@ export const loginUser = async (data, meta) => {
 };
 
 export const refreshUserToken = async (userId, existingRefreshToken, meta) => {
+  const consumed = await RefreshToken.findOneAndDelete({
+    _id: existingRefreshToken._id,
+    user: userId,
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (!consumed) {
+    throw new ApiError(
+      403,
+      "This session is no longer valid. Please login again.",
+    );
+  }
+
   const newAccessToken = generateAccessToken(userId);
   const newRefreshToken = generateRefreshToken(userId);
 
@@ -122,8 +135,6 @@ export const refreshUserToken = async (userId, existingRefreshToken, meta) => {
     userAgent: meta.userAgent,
     ip: meta.ip,
   });
-
-  await RefreshToken.deleteOne({ _id: existingRefreshToken._id });
 
   return {
     accessToken: newAccessToken,
