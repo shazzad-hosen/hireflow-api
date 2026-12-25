@@ -53,7 +53,12 @@ router.patch(
   asyncHandler(updateApplicationController),
 );
 
-router.delete("/:id", protect, asyncHandler(deleteApplicationController));
+router.delete(
+  "/:id",
+  protect,
+  apiLimiter,
+  asyncHandler(deleteApplicationController),
+);
 
 router.get(
   "/:id/history",

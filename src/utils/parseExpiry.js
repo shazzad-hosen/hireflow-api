@@ -1,6 +1,16 @@
 const parseExpiryToMs = (expiry) => {
-  const value = parseInt(expiry.slice(0, -1), 10);
-  const unit = expiry.slice(-1);
+  if (typeof expiry !== "string") {
+    throw new Error("Invalid expiry format");
+  }
+
+  const match = /^(\d+)([dhms])$/.exec(expiry.trim());
+
+  if (!match) {
+    throw new Error("Invalid expiry format");
+  }
+
+  const value = Number(match[1]);
+  const unit = match[2];
 
   switch (unit) {
     case "d":

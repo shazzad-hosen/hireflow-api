@@ -12,12 +12,20 @@ import {
 
 // Status transition rules
 const allowedTransitions = {
-  APPLIED: ["INTERVIEW", "REJECTED"],
-  INTERVIEW: ["OFFER", "REJECTED"],
-  OFFER: ["WITHDRAWN"],
+  APPLIED: ["INTERVIEW", "REJECTED", "WITHDRAWN"],
+  INTERVIEW: ["OFFER", "REJECTED", "WITHDRAWN"],
+  OFFER: ["ACCEPTED", "WITHDRAWN"],
+  ACCEPTED: [],
   REJECTED: [],
   WITHDRAWN: [],
 };
+
+const OFFER_STAGES = ["OFFER", "ACCEPTED"];
+
+const toPlain = (value) => (value?.toObject ? value.toObject() : value);
+
+const toPercent = (part, whole) =>
+  whole ? Number(((part / whole) * 100).toFixed(2)) : 0;
 
 export const createApplication = async (userId, data) => {
   return await Application.create({
@@ -60,6 +68,21 @@ export const getSingleApplication = async (userId, id) => {
   return application;
 };
 
+const mergeNestedFields = (existing, data) => {
+  const updates = { ...data };
+
+  ["salaryRange", "offerDetails"].forEach((field) => {
+    if (!updates[field]) return;
+
+    updates[field] = {
+      ...toPlain(existing[field]),
+      ...updates[field],
+    };
+  });
+
+  return updates;
+};
+
 export const updateApplication = async (userId, id, data) => {
   const existing = await Application.findOne({
     _id: id,
@@ -71,30 +94,69 @@ export const updateApplication = async (userId, id, data) => {
     throw new ApiError(404, "Application not found");
   }
 
-  let statusChanged = false;
-  let previousStatus = existing.status;
+  const updates = mergeNestedFields(existing, data);
+  const previousStatus = existing.status;
+  const nextStatus = updates.status ?? previousStatus;
+  const statusChanged =
+    updates.status !== undefined && updates.status !== previousStatus;
 
-  if (data.status && data.status !== existing.status) {
-    const allowed = allowedTransitions[existing.status] || [];
+  if (statusChanged) {
+    const allowed = allowedTransitions[previousStatus] || [];
 
-    if (!allowed.includes(data.status)) {
+    if (!allowed.includes(updates.status)) {
       throw new ApiError(
         400,
-        `Invalid transition: ${existing.status} to ${data.status}`,
+        `Invalid transition: ${previousStatus} to ${updates.status}`,
       );
     }
-
-    statusChanged = true;
   }
 
-  const updated = await Application.findOneAndUpdate(
-    { _id: id, user: userId },
-    { $set: data },
-    {
-      returnDocument: "after",
-      runValidators: true,
-    },
-  );
+  const nextOfferDetails =
+    updates.offerDetails ?? toPlain(existing.offerDetails);
+
+  if (updates.offerDetails && !OFFER_STAGES.includes(nextStatus)) {
+    throw new ApiError(
+      400,
+      "Offer details can only be set when status is OFFER or ACCEPTED",
+    );
+  }
+
+  if (
+    nextStatus === "REJECTED" &&
+    !updates.rejectionReason &&
+    !toPlain(existing.rejectionReason)
+  ) {
+    throw new ApiError(
+      400,
+      "A rejection reason is required when rejecting an application",
+    );
+  }
+
+  if (OFFER_STAGES.includes(nextStatus) && nextOfferDetails?.salary == null) {
+    throw new ApiError(
+      400,
+      "Offer details with a salary are required for OFFER or ACCEPTED status",
+    );
+  }
+
+  const nextSalaryRange = updates.salaryRange ?? toPlain(existing.salaryRange);
+
+  if (
+    nextSalaryRange?.min != null &&
+    nextSalaryRange?.max != null &&
+    nextSalaryRange.max < nextSalaryRange.min
+  ) {
+    throw new ApiError(
+      400,
+      "Max salary must be greater than or equal to min salary",
+    );
+  }
+
+  Object.entries(updates).forEach(([key, value]) => {
+    existing[key] = value;
+  });
+
+  const updated = await existing.save();
 
   if (statusChanged) {
     applicationEmitter.emit("application.statusChanged", {
@@ -111,7 +173,7 @@ export const updateApplication = async (userId, id, data) => {
 export const deleteApplication = async (userId, id) => {
   const result = await Application.updateOne(
     { _id: id, user: userId, isDeleted: { $ne: true } },
-    { isDeleted: true },
+    { isDeleted: true, isActive: false },
   );
 
   if (result.matchedCount === 0) {
@@ -169,26 +231,22 @@ export const getApplicationAnalytics = async (userId) => {
   });
 
   const interviews = byStatus.INTERVIEW || 0;
-  const offers = byStatus.OFFER || 0;
   const accepted = byStatus.ACCEPTED || 0;
+  const offersMade = (byStatus.OFFER || 0) + accepted;
   const rejected = byStatus.REJECTED || 0;
-
-  const interviewRate = total ? ((interviews / total) * 100).toFixed(2) : 0;
-  const offerRate = total ? ((offers / total) * 100).toFixed(2) : 0;
-  const acceptanceRate = offers ? ((accepted / offers) * 100).toFixed(2) : 0;
-  const rejectionRate = total ? ((rejected / total) * 100).toFixed(2) : 0;
+  const withdrawn = byStatus.WITHDRAWN || 0;
 
   return {
     total,
-    active: total - rejected,
+    active: total - rejected - withdrawn,
     rejected,
     byStatus,
     monthlyApplications,
     metrics: {
-      interviewRate: Number(interviewRate),
-      offerRate: Number(offerRate),
-      acceptanceRate: Number(acceptanceRate),
-      rejectionRate: Number(rejectionRate),
+      interviewRate: toPercent(interviews, total),
+      offerRate: toPercent(offersMade, total),
+      acceptanceRate: toPercent(accepted, offersMade),
+      rejectionRate: toPercent(rejected, total),
     },
   };
 };

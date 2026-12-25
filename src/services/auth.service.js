@@ -10,8 +10,9 @@ import {
   generateRefreshToken,
 } from "../utils/generateTokens.js";
 
-export const registerUser = async (data) => {
+export const registerUser = async (data, meta = {}) => {
   const { name, email, password } = data;
+  const { userAgent, ip } = meta;
 
   const existingUser = await User.findOne({ email });
 
@@ -41,6 +42,8 @@ export const registerUser = async (data) => {
     user: user._id,
     token: hashedToken,
     expiresAt: refreshExpiry,
+    userAgent,
+    ip,
   });
 
   const userObject = user.toObject();
@@ -100,7 +103,18 @@ export const loginUser = async (data, meta) => {
 };
 
 export const refreshUserToken = async (userId, existingRefreshToken, meta) => {
-  await RefreshToken.deleteOne({ _id: existingRefreshToken._id });
+  const consumed = await RefreshToken.findOneAndDelete({
+    _id: existingRefreshToken._id,
+    user: userId,
+    expiresAt: { $gt: new Date() },
+  });
+
+  if (!consumed) {
+    throw new ApiError(
+      403,
+      "This session is no longer valid. Please login again.",
+    );
+  }
 
   const newAccessToken = generateAccessToken(userId);
   const newRefreshToken = generateRefreshToken(userId);
@@ -153,7 +167,6 @@ export const logoutUser = async (userId, incomingRefreshToken) => {
 export const getUserSessions = async (userId) => {
   const sessions = await RefreshToken.find({
     user: userId,
-    revoked: false,
     expiresAt: { $gt: new Date() },
   })
     .select("-token")

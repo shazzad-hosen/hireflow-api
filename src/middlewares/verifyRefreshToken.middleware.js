@@ -18,7 +18,6 @@ const verifyRefreshToken = async (req, res, next) => {
 
     const existingToken = await RefreshToken.findOne({
       token: hashedToken,
-      revoked: false,
       expiresAt: { $gt: new Date() },
     });
 
